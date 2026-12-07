@@ -1,0 +1,22 @@
+info:
+  name: update_event
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/events/6b1663fc8949a70976b2e9f9"
+  body:
+    type: json
+    data: |-
+      {
+        "price": 18000
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,26 @@
+info:
+  name: register
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/sessions/register"
+  body:
+    type: json
+    data: |-
+      {
+        "first_name": "Lucia",
+        "last_name": "Fernandez",
+        "email": "organizador5@test.com",
+        "password": "Password123!",
+        "role": "admin"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

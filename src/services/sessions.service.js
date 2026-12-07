@@ -3,7 +3,7 @@ import { createHash, isValidPassword } from '../utils/hash.js';
 import { generateToken } from '../utils/jwt.js';
 
 class SessionsService {
-    async register({ first_name, last_name, email, password, role }) {
+    async register({ first_name, last_name, email, password }) {
         if (!first_name || !last_name || !email || !password) {
             throw { statusCode: 400, message: 'Faltan campos obligatorios' };
         }
@@ -15,12 +15,13 @@ class SessionsService {
             throw { statusCode: 409, message: 'El email ya está registrado' };
         }
 
+        // El registro público siempre asigna 'user' e ignora cualquier 'role' enviado en el body
         return await usersRepository.create({
             first_name: first_name.trim(),
             last_name: last_name.trim(),
             email: normalizedEmail,
             password: createHash(password),
-            role: role && ['user', 'organizer', 'admin'].includes(role) ? role : 'user'
+            role: 'user'
         });
     }
 

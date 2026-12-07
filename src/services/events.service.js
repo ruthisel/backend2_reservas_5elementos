@@ -46,7 +46,7 @@ class EventsService {
             page: parseInt(page, 10),
             limit: parseInt(limit, 10),
             sort: sort ? { date: sort === 'asc' ? 1 : -1 } : { date: 1 },
-            populate: { path: 'organizer', select: 'first_name last_name email' }
+            populate: { path: 'organizer', select: 'first_name last_name email role' }
         };
 
         const result = await eventsRepository.findPaginated(filters, options);
@@ -72,7 +72,8 @@ class EventsService {
         const event = await this.getEventById(id);
 
         // Permisos de propiedad de recurso
-        if (user.role !== 'admin' && event.organizer._id.toString() !== user.id) {
+        const organizerId = event.organizer._id ? event.organizer._id.toString() : event.organizer.toString();
+        if (user.role !== 'admin' && organizerId !== user.id) {
             throw { statusCode: 403, message: 'No tienes permisos para modificar este evento' };
         }
 
@@ -81,13 +82,33 @@ class EventsService {
             throw { statusCode: 400, message: 'No se pueden modificar eventos cancelados' };
         }
 
-        return await eventsRepository.update(id, updateData);
+        // Validar capacidad, precio y fecha si vienen en la actualización
+        if (updateData.capacity !== undefined && updateData.capacity <= 0) {
+            throw { statusCode: 400, message: 'La capacidad debe ser mayor a 0' };
+        }
+
+        if (updateData.price !== undefined && updateData.price < 0) {
+            throw { statusCode: 400, message: 'El precio debe ser mayor o igual a 0' };
+        }
+
+        if (updateData.date !== undefined) {
+            const newDate = new Date(updateData.date);
+            if (isNaN(newDate.getTime()) || newDate < new Date()) {
+                throw { statusCode: 400, message: 'La fecha del evento debe ser una fecha futura' };
+            }
+        }
+
+        // Evitar que se cambie el organizador dueño desde el body
+        const { organizer, ...safeUpdateData } = updateData;
+
+        return await eventsRepository.update(id, safeUpdateData);
     }
 
     async updateStatus(id, newStatus, user) {
         const event = await this.getEventById(id);
 
-        if (user.role !== 'admin' && event.organizer._id.toString() !== user.id) {
+        const organizerId = event.organizer._id ? event.organizer._id.toString() : event.organizer.toString();
+        if (user.role !== 'admin' && organizerId !== user.id) {
             throw { statusCode: 403, message: 'No tienes permisos para cambiar el estado de este evento' };
         }
 

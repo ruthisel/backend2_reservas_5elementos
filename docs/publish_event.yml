@@ -1,0 +1,22 @@
+info:
+  name: publish_event
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/events/6b1663fc8949a70976b2e9f9/status"
+  body:
+    type: json
+    data: |
+      {
+        "status": "published"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

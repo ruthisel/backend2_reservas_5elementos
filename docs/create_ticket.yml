@@ -1,0 +1,22 @@
+info:
+  name: create_ticket
+  type: http
+  seq: 9
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/events/6b1663fc8949a70976b2e9f9/tickets"
+  body:
+    type: json
+    data: |
+      {
+        "quantity": 2
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
