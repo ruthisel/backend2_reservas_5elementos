@@ -1,54 +1,55 @@
-import { generateToken } from '../utils/jwt.js';
+import { sessionsService } from '../services/sessions.service.js';
+import { UserDTO } from '../dto/user.dto.js';
 
 const COOKIE_NAME = 'currentUser';
 
 const getCookieOptions = () => ({
     httpOnly: true,
     sameSite: 'lax',
-    maxAge: 3600000, // 1 hora
+    maxAge: 3600000,
     secure: process.env.NODE_ENV === 'production'
 });
 
-export const registerUser = async (req, res) => {
-    // req.user es inyectado por la estrategia 'register' de Passport
-    const user = req.user.toObject ? req.user.toObject() : { ...req.user };
-    delete user.password;
-
-    return res.status(201).json({
-        status: 'success',
-        payload: {
-            id: user._id || user.id,
-            first_name: user.first_name,
-            last_name: user.last_name,
-            email: user.email,
-            role: user.role
-        }
-    });
+export const registerUser = async (req, res, next) => {
+    try {
+        const userDTO = new UserDTO(req.user);
+        return res.status(201).json({
+            status: 'success',
+            payload: userDTO
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
-export const loginUser = async (req, res) => {
-    // req.user es inyectado por la estrategia 'login' de Passport
-    const tokenPayload = {
-        id: req.user._id || req.user.id,
-        email: req.user.email,
-        role: req.user.role || 'user'
-    };
+export const loginUser = async (req, res, next) => {
+    try {
+        const { token, user } = await sessionsService.login(req.user);
+        const userDTO = new UserDTO(user);
 
-    const token = generateToken(tokenPayload);
-
-    res.cookie(COOKIE_NAME, token, getCookieOptions());
-    return res.status(200).json({ status: 'success', message: 'Login correcto' });
+        res.cookie(COOKIE_NAME, token, getCookieOptions());
+        return res.status(200).json({
+            status: 'success',
+            message: 'Login correcto',
+            payload: userDTO
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
-export const getCurrentUser = async (req, res) => {
-    return res.status(200).json({
-        status: 'success',
-        payload: {
-            id: req.user.id,
-            email: req.user.email,
-            role: req.user.role
-        }
-    });
+export const getCurrentUser = async (req, res, next) => {
+    try {
+        const user = await sessionsService.getCurrentUser(req.user.id);
+        const userDTO = new UserDTO(user);
+
+        return res.status(200).json({
+            status: 'success',
+            payload: userDTO
+        });
+    } catch (error) {
+        next(error);
+    }
 };
 
 export const logoutUser = async (req, res) => {

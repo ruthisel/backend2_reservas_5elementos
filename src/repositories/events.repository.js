@@ -1,21 +1,27 @@
-import { EventModel } from '../models/Event.js';
+import { EventDAO } from '../dao/events.dao.js';
 
-class EventsRepository {
-    async create(eventData) {
-        return await EventModel.create(eventData);
-    }
+const eventDAO = new EventDAO();
 
+export class EventRepository {
     async findById(id) {
-        return await EventModel.findById(id).populate('organizer', 'first_name last_name email');
+        return await eventDAO.getById(id);
     }
 
-    async update(id, updateData) {
-        return await EventModel.findByIdAndUpdate(id, updateData, { new: true });
+    async create(data) {
+        return await eventDAO.create(data);
+    }
+
+    async update(id, data) {
+        return await eventDAO.update(id, data);
     }
 
     async findPaginated(filters, options) {
-        return await EventModel.paginate(filters, options);
+        return await eventDAO.paginate(filters, options);
+    }
+
+    async reserveCapacity(eventId, quantity) {
+        return await eventDAO.updateCapacityAtomic(eventId, quantity);
     }
 }
 
-export const eventsRepository = new EventsRepository();
+export const eventsRepository = new EventRepository();

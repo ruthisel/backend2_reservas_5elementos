@@ -1,45 +1,35 @@
-import { TicketModel } from '../models/Ticket.js';
+import { TicketDAO } from '../dao/tickets.dao.js';
 
-class TicketsRepository {
-    async create(ticketData) {
-        return await TicketModel.create(ticketData);
+const ticketDAO = new TicketDAO();
+
+export class TicketRepository {
+    async create(data) {
+        return await ticketDAO.create(data);
     }
 
     async findById(id) {
-        return await TicketModel.findById(id).populate('event', 'title date location status organizer');
+        return await ticketDAO.getById(id);
     }
 
     async findActiveByUserAndEvent(userId, eventId) {
-        return await TicketModel.findOne({
-            user: userId,
-            event: eventId,
-            status: { $ne: 'cancelled' }
-        });
+        return await ticketDAO.getActiveByUserAndEvent(userId, eventId);
     }
 
     async countOccupiedSpots(eventId) {
-        const result = await TicketModel.aggregate([
-            { $match: { event: eventId, status: { $ne: 'cancelled' } } },
-            { $group: { _id: null, total: { $sum: '$quantity' } } }
-        ]);
-        return result.length > 0 ? result[0].total : 0;
+        return await ticketDAO.countOccupiedSpots(eventId);
     }
 
     async findByUser(userId) {
-        return await TicketModel.find({ user: userId })
-            .populate('event', 'title date location price')
-            .sort({ createdAt: -1 });
+        return await ticketDAO.getByUser(userId);
     }
 
     async findByEvent(eventId) {
-        return await TicketModel.find({ event: eventId, status: { $ne: 'cancelled' } })
-            .populate('user', 'first_name last_name email')
-            .sort({ createdAt: -1 });
+        return await ticketDAO.getByEvent(eventId);
     }
 
-    async update(id, updateData) {
-        return await TicketModel.findByIdAndUpdate(id, updateData, { new: true });
+    async update(id, data) {
+        return await ticketDAO.update(id, data);
     }
 }
 
-export const ticketsRepository = new TicketsRepository();
+export const ticketsRepository = new TicketRepository();

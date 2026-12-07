@@ -1,14 +1,12 @@
 import passport from 'passport';
 import local from 'passport-local';
 import jwt from 'passport-jwt';
-import { usersRepository } from '../repositories/users.repository.js';
-import { createHash, isValidPassword } from '../utils/hash.js';
+import { sessionsService } from '../services/sessions.service.js';
 
 const LocalStrategy = local.Strategy;
 const JWTStrategy = jwt.Strategy;
 const ExtractJWT = jwt.ExtractJwt;
 
-// Extractor personalizado para obtener el token desde la cookie 'currentUser'
 const cookieExtractor = (req) => {
     let token = null;
     if (req && req.cookies) {
@@ -18,74 +16,46 @@ const cookieExtractor = (req) => {
 };
 
 export const initializePassport = () => {
-    // 1. Estrategia de Registro ('register')
     passport.use(
         'register',
         new LocalStrategy(
             { usernameField: 'email', passReqToCallback: true },
             async (req, email, password, done) => {
                 try {
-                    const { first_name, last_name } = req.body;
-
-                    if (!first_name || !last_name || !email || !password) {
-                        return done(null, false, { message: 'Faltan campos obligatorios' });
-                    }
-
-                    const normalizedEmail = email.trim().toLowerCase();
-                    const existingUser = await usersRepository.findByEmail(normalizedEmail);
-
-                    if (existingUser) {
-                        return done(null, false, { message: 'El email ya está registrado' });
-                    }
-
-                    const newUser = await usersRepository.createUser({
-                        first_name: first_name.trim(),
-                        last_name: last_name.trim(),
-                        email: normalizedEmail,
-                        password: createHash(password),
-                        role: 'user'
+                    const newUser = await sessionsService.register({
+                        ...req.body,
+                        email,
+                        password
                     });
-
                     return done(null, newUser);
                 } catch (error) {
+                    if (error.statusCode) {
+                        return done(null, false, { message: error.message });
+                    }
                     return done(error);
                 }
             }
         )
     );
 
-    // 2. Estrategia de Login ('login')
     passport.use(
         'login',
         new LocalStrategy(
             { usernameField: 'email' },
             async (email, password, done) => {
                 try {
-                    if (!email || !password) {
-                        return done(null, false, { message: 'Credenciales inválidas' });
-                    }
-
-                    const normalizedEmail = email.trim().toLowerCase();
-                    const user = await usersRepository.findByEmail(normalizedEmail);
-
-                    if (!user) {
-                        return done(null, false, { message: 'Credenciales inválidas' });
-                    }
-
-                    const isPasswordValid = isValidPassword(password, user.password);
-                    if (!isPasswordValid) {
-                        return done(null, false, { message: 'Credenciales inválidas' });
-                    }
-
+                    const user = await sessionsService.validateUserCredentials(email, password);
                     return done(null, user);
                 } catch (error) {
+                    if (error.statusCode) {
+                        return done(null, false, { message: error.message });
+                    }
                     return done(error);
                 }
             }
         )
     );
 
-    // 3. Estrategia Current ('current') mediante JWT
     passport.use(
         'current',
         new JWTStrategy(
